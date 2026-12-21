@@ -13,7 +13,9 @@ ROLE  = "Developer · Systems & security"
 SITE  = "anthonymignot.fr"
 
 COMMAND = "github-profile --user Amgt2302 --all"
-LOAD_TIME = 1.5              # durée de l'écran de chargement (s)
+SEGMENTS = 25                # segments d'une barre de langage (1 segment = 4 %)
+SEG_STEP = 0.045             # délai entre deux segments (effet « chargement »)
+LOAD_TIME = 1.5             # durée de l'écran de chargement (s)
 DOT_COLS = 190              # résolution du portrait (points en largeur)
 PITCH = 3.0                  # espacement des points en px
 DOT_W = 2.0                  # diamètre d'un point
@@ -197,20 +199,24 @@ def build_panel(px, stats, langs, recent, y0, t0):
     d = state["delay"]
     for n, (name, pct) in enumerate(langs):
         color = LANG_COLORS.get(name, "#8b949e")
-        width = BAR_W * pct / max_pct
-        # nom, piste et pourcentage fixes dès le début du bloc ; seule la barre se charge
+        filled = max(1, round(pct / 100 * SEGMENTS))      # segments allumés = % réel
+        seg_pitch = BAR_W / SEGMENTS
+        start = d + 0.3 + n * 0.25
+        # nom, piste et pourcentage fixes dès le début du bloc ; les segments s'allument un à un
         out.append(
             f'<g class="l" style="animation-delay:{d:.2f}s">'
             f'<text x="{px + 24}" y="{y + 4}" font-size="14" class="t">{escape(name)}</text>'
-            f'<rect class="track" x="{px + 170}" y="{y - 8}" width="{BAR_W}" height="12" rx="6"/>'
             f'<text x="{px + 170 + BAR_W + 14}" y="{y + 4}" font-size="14" class="m">{pct:.1f}%</text>'
-            f'</g>'
-            f'<rect x="{px + 170}" y="{y - 8}" width="0" height="12" rx="6" fill="{color}">'
-            f'<animate attributeName="width" from="0" to="{width:.1f}" begin="{d + 0.3 + n * 0.12:.2f}s" '
-            f'dur="1.6s" fill="freeze" calcMode="spline" keySplines="0.3 0 0.2 1" keyTimes="0;1"/></rect>'
+            + "".join(f'<rect class="track" x="{px + 170 + s * seg_pitch:.1f}" y="{y - 8}" '
+                      f'width="{seg_pitch - 2:.1f}" height="12" rx="2"/>' for s in range(SEGMENTS))
+            + '</g>'
+            + "".join(f'<rect x="{px + 170 + s * seg_pitch:.1f}" y="{y - 8}" width="{seg_pitch - 2:.1f}" '
+                      f'height="12" rx="2" fill="{color}" fill-opacity="0">'
+                      f'<set attributeName="fill-opacity" to="1" begin="{start + s * SEG_STEP:.2f}s" fill="freeze"/>'
+                      f'</rect>' for s in range(filled))
         )
         y += 30
-    state["delay"] = d + 0.3 + len(langs) * 0.12
+    state["delay"] = d + 0.3 + len(langs) * 0.25 + SEGMENTS * SEG_STEP
     y += -2
     rule(y); y += 28
 
@@ -272,10 +278,13 @@ def build_svg(stats, langs, recent):
         f'<tspan class="dot" style="animation-delay:0s">.</tspan>'
         f'<tspan class="dot" style="animation-delay:.18s">.</tspan>'
         f'<tspan class="dot" style="animation-delay:.36s">.</tspan></text>'
-        f'<rect class="track" x="{PAD + 160}" y="{y_load - 10}" width="180" height="8" rx="4"/>'
-        f'<rect class="a" x="{PAD + 160}" y="{y_load - 10}" width="0" height="8" rx="4">'
-        f'<animate attributeName="width" from="0" to="180" begin="{t_load:.2f}s" '
-        f'dur="{LOAD_TIME - 0.1:.2f}s" fill="freeze"/></rect></g>')
+        + "".join(f'<rect class="track" x="{PAD + 160 + s * 9}" y="{y_load - 10}" width="7" height="9" rx="2"/>'
+                  for s in range(20))
+        + "".join(f'<rect class="a" x="{PAD + 160 + s * 9}" y="{y_load - 10}" width="7" height="9" rx="2" '
+                  f'fill-opacity="0"><set attributeName="fill-opacity" to="1" '
+                  f'begin="{t_load + 0.05 + s * (LOAD_TIME - 0.2) / 20:.2f}s" fill="freeze"/></rect>'
+                  for s in range(20))
+        + '</g>')
     out.append(f'<text class="l a" style="animation-delay:{t_show:.2f}s" x="{PAD}" y="{y_load}" '
                f'font-size="14">✔ Profile loaded <tspan class="m">— github.com/{escape(USER)}</tspan></text>')
 
