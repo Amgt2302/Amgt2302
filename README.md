@@ -26,6 +26,7 @@ I care about clean, readable code and simple interfaces.
 | [Air-Platformer](https://github.com/Amgt2302/Air-Platformer) | JavaScript |
 | [Dashnet-ABB](https://github.com/Amgt2302/Dashnet-ABB) | JavaScript |
 | [Zen-Discord](https://github.com/Amgt2302/Zen-Discord) | CSS |
+| [Bootscape](https://github.com/Amgt2302/BootScape) | Rust |
 
 ## Contact
 
